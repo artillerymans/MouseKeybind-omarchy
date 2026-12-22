@@ -63,8 +63,10 @@ def register_activation_binding(value: str, previous: str | None = None) -> None
         commands.append('hl.unbind("SUPER + SUPER_L")')
         command = f'{executable_command()} --super-press'
         commands.extend([
-            f'o.rebind("code:125", {json.dumps(ACTIVATION_DESCRIPTION)}, {json.dumps(command)})',
-            f'o.rebind("code:126", {json.dumps(ACTIVATION_DESCRIPTION)}, {json.dumps(command)})',
+            f'o.rebind("code:125", {json.dumps(ACTIVATION_DESCRIPTION)}, {json.dumps(command)}, '
+            '{ release = true, non_consuming = true })',
+            f'o.rebind("code:126", {json.dumps(ACTIVATION_DESCRIPTION)}, {json.dumps(command)}, '
+            '{ release = true, non_consuming = true })',
         ])
     else:
         commands.extend([
