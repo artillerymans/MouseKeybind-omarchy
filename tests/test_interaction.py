@@ -240,6 +240,23 @@ class InteractionTests(unittest.TestCase):
             (('right', True),), (('right', False),),
             (('middle', True),), (('middle', False),)])
 
+    def test_j_k_l_select_left_middle_and_right_clicks(self):
+        self.locate()
+        self.key(Gdk.KEY_j)
+        self.key(Gdk.KEY_k)
+        self.key(Gdk.KEY_l)
+        self.assertEqual(self.app.pointer.button.call_args_list, [
+            (('left', True),), (('left', False),),
+            (('middle', True),), (('middle', False),),
+            (('right', True),), (('right', False),),
+        ])
+
+    def test_repeating_j_produces_two_clicks(self):
+        self.locate()
+        self.key(Gdk.KEY_j)
+        self.key(Gdk.KEY_j)
+        self.assertEqual(self.app.pointer.button.call_count, 4)
+
     def test_period_left_clicks_and_exits(self):
         self.locate()
         self.key(Gdk.KEY_period)

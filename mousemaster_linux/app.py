@@ -238,6 +238,12 @@ class ClickApp:
             self.pending_clicks[keycode] = ('right', 1, False)
         elif keyval == Gdk.KEY_Shift_R:
             self.pending_clicks[keycode] = ('middle', 1, False)
+        elif keyval in (Gdk.KEY_j, Gdk.KEY_J):
+            self.pending_clicks[keycode] = ('left', 1, False)
+        elif keyval in (Gdk.KEY_k, Gdk.KEY_K):
+            self.pending_clicks[keycode] = ('middle', 1, False)
+        elif keyval in (Gdk.KEY_l, Gdk.KEY_L):
+            self.pending_clicks[keycode] = ('right', 1, False)
         elif keyval == Gdk.KEY_period:
             self.pending_clicks[keycode] = ('left', 1, True)
         elif keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
