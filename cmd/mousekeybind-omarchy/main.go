@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -153,27 +152,17 @@ func (s *selector) show() {
 		width, height = height, width
 	}
 	s.window = mygo.NewWindow(mygo.WindowOptions{
-		Title:           "MouseKeybind-omarchy",
-		X:               s.monitor.X,
-		Y:               s.monitor.Y,
-		Width:           width,
-		Height:          height,
-		Frameless:       true,
-		Transparent:     true,
-		BackgroundColor: "#00000000",
-		AlwaysOnTop:     true,
-		FullScreen:      true,
-		SkipTaskbar:     true,
-		Content:         ui.View(s.view),
-	})
-	s.window.OnShow(func() {
-		s.window.SetFullScreen(true)
-		go func() {
-			time.Sleep(120 * time.Millisecond)
-			if output, err := exec.Command("hyprctl", "dispatch", "fullscreen", "1").CombinedOutput(); err != nil {
-				log.Printf("force fullscreen: %v: %s", err, output)
-			}
-		}()
+		Title:       "MouseKeybind-omarchy",
+		X:           s.monitor.X,
+		Y:           s.monitor.Y,
+		Width:       width,
+		Height:      height,
+		Frameless:   true,
+		Panel:       true,
+		Transparent: true,
+		AlwaysOnTop: true,
+		SkipTaskbar: true,
+		Content:     ui.View(s.view),
 	})
 	s.window.Show()
 	s.armTimeout()
@@ -213,6 +202,7 @@ func (s *selector) reset() {
 }
 
 func (s *selector) view(c *ui.Context) {
+	c.Root().Background(ui.Transparent)
 	c.OnWindowShortcut(0, ui.KeyEscape, s.hide)
 	for key, letter := range keyMap {
 		letter, key := letter, key
