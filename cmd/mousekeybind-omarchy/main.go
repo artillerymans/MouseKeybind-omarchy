@@ -153,17 +153,18 @@ func (s *selector) show() {
 		width, height = height, width
 	}
 	s.window = mygo.NewWindow(mygo.WindowOptions{
-		Title:       "MouseKeybind-omarchy",
-		X:           s.monitor.X,
-		Y:           s.monitor.Y,
-		Width:       width,
-		Height:      height,
-		Frameless:   true,
-		Transparent: true,
-		AlwaysOnTop: true,
-		FullScreen:  true,
-		SkipTaskbar: true,
-		Content:     ui.View(s.view),
+		Title:           "MouseKeybind-omarchy",
+		X:               s.monitor.X,
+		Y:               s.monitor.Y,
+		Width:           width,
+		Height:          height,
+		Frameless:       true,
+		Transparent:     true,
+		BackgroundColor: "#00000000",
+		AlwaysOnTop:     true,
+		FullScreen:      true,
+		SkipTaskbar:     true,
+		Content:         ui.View(s.view),
 	})
 	s.window.OnShow(func() {
 		s.window.SetFullScreen(true)
@@ -229,7 +230,7 @@ func (s *selector) view(c *ui.Context) {
 	c.OnWindowShortcut(0, ui.KeyRight, func() { s.nudge(1, 0) })
 	c.OnWindowShortcut(0, ui.KeyUp, func() { s.nudge(0, -1) })
 	c.OnWindowShortcut(0, ui.KeyDown, func() { s.nudge(0, 1) })
-	ui.Box(c).Fill().Draw(func(p *ui.Painter, r ui.Rect) { s.draw(p, r) })
+	ui.Box(c).Fill().Background(ui.Transparent).Draw(func(p *ui.Painter, r ui.Rect) { s.draw(p, r) })
 }
 
 func (s *selector) draw(p *ui.Painter, area ui.Rect) {
