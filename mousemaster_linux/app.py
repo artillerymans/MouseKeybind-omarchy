@@ -17,6 +17,7 @@ from gi.repository import Gdk, GLib, Gtk, Gtk4LayerShell as Layer
 from .config import load_config
 from .control import control_server, request_stop
 from .desktop import logical_rect
+from .hotkey import register_overlay_layer_rule
 from .model import Rect
 from .overlay import draw_overlay
 from .selection import Selection
@@ -63,8 +64,16 @@ class ClickApp:
             with control_server() as control:
                 watch = GLib.io_add_watch(control, GLib.IO_IN, self._control_ready)
                 try:
+                    try:
+                        register_overlay_layer_rule()
+                    except RuntimeError as exc:
+                        print(f'mousekeybind-omarchy: 选择层透明规则未注册：{exc}', file=sys.stderr, flush=True)
                     css = Gtk.CssProvider()
-                    css.load_from_data(b'window.mousekeybind-overlay { background: transparent; }')
+                    css.load_from_data(
+                        b'window.mousekeybind-overlay, window.background.mousekeybind-overlay, '
+                        b'window.mousekeybind-overlay > * { '
+                        b'background: none; background-color: rgba(0, 0, 0, 0); box-shadow: none; }'
+                    )
                     Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
                     self._show_monitor()
                     self._reset_timeout()
@@ -134,11 +143,16 @@ class ClickApp:
         window.add_controller(controller)
         window.connect('close-request', lambda *_: self.cancel())
         window.connect('notify::is-active', self._focus_changed)
-        window.connect('map', lambda w: w.get_surface().set_input_region(cairo.Region()))
+        window.connect('map', self._configure_surface)
         window.present()
         # Also fail open if the compositor never grants keyboard focus on map.
         GLib.timeout_add(1000, self._cancel_if_unfocused, window)
         print(f'ready: {monitor["name"]}', flush=True)
+
+    def _configure_surface(self, window):
+        surface = window.get_surface()
+        surface.set_opaque_region(cairo.Region())
+        surface.set_input_region(cairo.Region())
 
     def _focus_changed(self, window, _property):
         if not window.is_active():

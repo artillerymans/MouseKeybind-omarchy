@@ -2,14 +2,18 @@
 from __future__ import annotations
 
 import json
+import fcntl
+import os
 from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import time
 
 
 DEFAULT_ACTIVATION_KEY = 'SUPER + SUPER_L'
 ACTIVATION_DESCRIPTION = 'MouseKeybind-omarchy'
+SUPER_DOUBLE_WINDOW = 0.45
 MODIFIERS = ('CTRL', 'ALT', 'SHIFT', 'SUPER')
 
 
@@ -52,12 +56,25 @@ def register_activation_binding(value: str, previous: str | None = None) -> None
     commands = []
     if previous:
         previous = normalize_hotkey(previous)
-        if previous != value:
+        if previous != value or value == DEFAULT_ACTIVATION_KEY:
             commands.append(f'hl.unbind({json.dumps(previous)})')
     command = f'{executable_command()} --activate'
-    commands.append(
-        f'o.rebind({json.dumps(value)}, {json.dumps(ACTIVATION_DESCRIPTION)}, {json.dumps(command)})'
-    )
+    if value == DEFAULT_ACTIVATION_KEY:
+        commands.append('hl.unbind("SUPER + SUPER_L")')
+        command = f'{executable_command()} --super-press'
+        commands.extend([
+            f'o.rebind("code:125", {json.dumps(ACTIVATION_DESCRIPTION)}, {json.dumps(command)})',
+            f'o.rebind("code:126", {json.dumps(ACTIVATION_DESCRIPTION)}, {json.dumps(command)})',
+        ])
+    else:
+        commands.extend([
+            'hl.unbind("SUPER + SUPER_L")',
+            'hl.unbind("code:125")',
+            'hl.unbind("code:126")',
+        ])
+        commands.append(
+            f'o.rebind({json.dumps(value)}, {json.dumps(ACTIVATION_DESCRIPTION)}, {json.dumps(command)})'
+        )
     result = subprocess.run(
         ['hyprctl', 'eval', '; '.join(commands)],
         check=False,
@@ -66,4 +83,48 @@ def register_activation_binding(value: str, previous: str | None = None) -> None
     )
     if result.returncode != 0:
         message = result.stderr.strip() or result.stdout.strip() or 'Hyprland 未接受快捷键绑定'
+        raise RuntimeError(message)
+
+
+def handle_super_press() -> None:
+    runtime = Path(os.environ.get('XDG_RUNTIME_DIR', '/tmp'))
+    marker = runtime / 'mousekeybind-omarchy.super-press'
+    lock_path = runtime / 'mousekeybind-omarchy.super-press.lock'
+    runtime.mkdir(parents=True, exist_ok=True)
+    now = time.monotonic()
+    launch = False
+    with lock_path.open('a+', encoding='utf-8') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            try:
+                previous = float(marker.read_text(encoding='ascii'))
+            except (FileNotFoundError, ValueError):
+                previous = 0.0
+            if now - previous <= SUPER_DOUBLE_WINDOW:
+                launch = True
+                marker.unlink(missing_ok=True)
+            else:
+                marker.write_text(f'{now:.9f}', encoding='ascii')
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+    if launch:
+        executable = shutil.which('mousekeybind-omarchy')
+        if executable is None:
+            executable = str(Path(__file__).resolve().parent.parent / 'bin' / 'mousekeybind-omarchy')
+        subprocess.Popen([executable, '--activate'], start_new_session=True)
+
+
+def register_overlay_layer_rule() -> None:
+    lua = (
+        'hl.layer_rule({ match = { namespace = "^mousekeybind-omarchy$" }, '
+        'blur = false, ignore_alpha = 1 })'
+    )
+    result = subprocess.run(
+        ['hyprctl', 'eval', lua],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode != 0:
+        message = result.stderr.strip() or result.stdout.strip() or 'Hyprland 未接受选择层规则'
         raise RuntimeError(message)

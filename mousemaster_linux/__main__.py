@@ -25,8 +25,13 @@ def main():
     parser.add_argument('--quit', action='store_true', help='关闭当前选择器，不依赖浮窗键盘焦点')
     parser.add_argument('--settings', action='store_true', help='打开全局唤起键设置页面')
     parser.add_argument('--activate', action='store_true', help=argparse.SUPPRESS)
+    parser.add_argument('--super-press', action='store_true', help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
+        if args.super_press:
+            from .hotkey import handle_super_press
+            handle_super_press()
+            return 0
         if args.settings:
             from .settings import SettingsWindow
             return SettingsWindow().run()
