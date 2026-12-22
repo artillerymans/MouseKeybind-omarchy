@@ -1,6 +1,8 @@
 """Reloadable flat TOML settings for the click hint overlay."""
 from dataclasses import dataclass, fields
 from pathlib import Path
+import os
+import tempfile
 import tomllib
 
 from .model import _alphabet, _number, _positive_int
@@ -13,6 +15,7 @@ class Settings:
     alphabet: str = 'asdfghjklqwertyuiopzxcvbnm'
     font_size: float = 14.0
     idle_timeout: float = 120.0
+    activation_key: str = 'SUPER + SUPER_L'
 
     def __post_init__(self):
         for name in ('columns', 'rows'):
@@ -28,6 +31,9 @@ class Settings:
             _number(value, name, minimum=low)
             if value > high:
                 raise ValueError(f'{name} must be at most {high}')
+        from .hotkey import normalize_hotkey
+        if normalize_hotkey(self.activation_key) != self.activation_key:
+            raise ValueError('activation_key must use a valid Hyprland key binding')
 
 
 def load_config(path: Path | None = None) -> Settings:
@@ -42,3 +48,34 @@ def load_config(path: Path | None = None) -> Settings:
     if unknown:
         raise ValueError(f"unknown configuration keys: {', '.join(sorted(unknown))}")
     return Settings(**values)
+
+
+def config_path(path: Path | None = None) -> Path:
+    return Path(path) if path is not None else Path.home() / '.config/mousekeybind-omarchy/config.toml'
+
+
+def save_config(settings: Settings, path: Path | None = None) -> Path:
+    destination = config_path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    content = ''.join([
+        f'columns = {settings.columns}\n',
+        f'rows = {settings.rows}\n',
+        f'alphabet = {settings.alphabet!r}\n'.replace("'", '"'),
+        f'font_size = {settings.font_size}\n',
+        f'idle_timeout = {settings.idle_timeout}\n',
+        f'activation_key = {settings.activation_key!r}\n'.replace("'", '"'),
+    ])
+    descriptor, temporary = tempfile.mkstemp(prefix='.config-', dir=destination.parent)
+    try:
+        with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, destination)
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
+    return destination

@@ -38,6 +38,8 @@ package() {
         "$pkgdir/usr/bin/mousekeybind-omarchy"
     install -Dm644 "$source_dir/packaging/mousekeybind-omarchy.desktop" \
         "$pkgdir/usr/share/applications/mousekeybind-omarchy.desktop"
+    install -Dm644 "$source_dir/packaging/mousekeybind-omarchy-settings.desktop" \
+        "$pkgdir/usr/share/applications/mousekeybind-omarchy-settings.desktop"
     install -Dm644 "$source_dir/config.example.toml" \
         "$pkgdir/usr/share/doc/$pkgname/config.example.toml"
     install -Dm644 "$source_dir/LICENSE" \

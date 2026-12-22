@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MouseKeybind 设置
+Comment=设置 MouseKeybind 的全局唤起按键
+Exec=/usr/bin/mousekeybind-omarchy --settings
+TryExec=/usr/bin/mousekeybind-omarchy
+Terminal=false
+Categories=Settings;Utility;
