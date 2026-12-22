@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=MouseKeybind-omarchy
+Comment=Keyboard-driven click selector for Hyprland
+Exec=/usr/bin/mousekeybind-omarchy
+TryExec=/usr/bin/mousekeybind-omarchy
+Terminal=false
+Categories=Utility;Accessibility;

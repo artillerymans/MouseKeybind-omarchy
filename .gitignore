@@ -3,3 +3,7 @@ __pycache__/
 native/*.so
 native/*-client-protocol.h
 native/*-protocol.c
+*.pkg.tar.*
+/src/
+/pkg/
+/mousekeybind-omarchy-*.tar.gz

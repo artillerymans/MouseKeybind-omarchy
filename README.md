@@ -307,6 +307,17 @@ ln -s "$(pwd)/bin/mousekeybind-omarchy" "$HOME/.local/bin/mousekeybind-omarchy"
 
 没有安装后台服务、开机自启或全局快捷键。若希望绑定启动快捷键，可在确认空闲组合后再添加，避免覆盖现有配置。
 
+## Arch Linux 打包
+
+仓库根目录的 `PKGBUILD` 可用于生成 Arch 安装包。它会编译 Wayland 原生后端，并把启动器、桌面入口、示例配置和许可证安装到系统路径：
+
+```sh
+makepkg --syncdeps --cleanbuild
+sudo pacman -U mousekeybind-omarchy-*.pkg.tar.zst
+```
+
+推送 `v*` 标签或手动运行 GitHub Actions 的 `Build Arch package` 工作流，会在 Arch 构建环境中生成 `x86_64` 安装包。构建产物会上传为 Actions artifact；版本标签还会附加到对应的 GitHub Release，便于后续提交到 AUR。
+
 ## 来源与许可说明
 
 - 交互参考：[petoncle/mousemaster](https://github.com/petoncle/mousemaster)。本项目是独立的点击功能实现，不应据此推断与上游功能或配置兼容。

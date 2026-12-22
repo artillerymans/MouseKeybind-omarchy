@@ -1,0 +1,3 @@
+#!/bin/sh
+export PYTHONPATH=/usr/lib/mousekeybind-omarchy${PYTHONPATH:+:$PYTHONPATH}
+exec /usr/bin/python -m mousemaster_linux "$@"

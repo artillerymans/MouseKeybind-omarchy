@@ -1,0 +1,53 @@
+name: Build Arch package
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    env:
+      PKGVER: ${{ startsWith(github.ref_name, 'v') && github.ref_name || 'v0.1.0' }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install package build dependencies
+        run: pacman -Syu --noconfirm --needed gcc git gtk4 gtk4-layer-shell make pkgconf python python-cairo python-gobject wayland wayland-protocols
+
+      - name: Create makepkg source archive
+        shell: bash
+        run: |
+          version="${PKGVER#v}"
+          git archive --format=tar.gz --prefix="MouseKeybind-omarchy-${version}/" HEAD > "mousekeybind-omarchy-${version}.tar.gz"
+
+      - name: Build package
+        shell: bash
+        run: |
+          useradd --create-home builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          runuser -u builder -- env HOME=/home/builder PKGVER="${PKGVER#v}" \
+            makepkg --cleanbuild --noconfirm --needed
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mousekeybind-omarchy-${{ github.ref_name }}-x86_64
+          path: '*.pkg.tar.zst'
+          if-no-files-found: error
+
+      - name: Attach package to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: '*.pkg.tar.zst'
+          generate_release_notes: true
