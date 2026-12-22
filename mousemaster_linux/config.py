@@ -15,7 +15,7 @@ class Settings:
     alphabet: str = 'asdfghjklqwertyuiopzxcvbnm'
     font_size: float = 14.0
     idle_timeout: float = 120.0
-    activation_key: str = 'SUPER + SUPER_L'
+    activation_key: str = 'SUPER + B'
 
     def __post_init__(self):
         for name in ('columns', 'rows'):

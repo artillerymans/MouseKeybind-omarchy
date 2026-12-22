@@ -11,7 +11,8 @@ import subprocess
 import time
 
 
-DEFAULT_ACTIVATION_KEY = 'SUPER + SUPER_L'
+DEFAULT_ACTIVATION_KEY = 'SUPER + B'
+DOUBLE_SUPER_KEY = 'SUPER + SUPER_L'
 ACTIVATION_DESCRIPTION = 'MouseKeybind-omarchy'
 SUPER_DOUBLE_WINDOW = 0.45
 MODIFIERS = ('CTRL', 'ALT', 'SHIFT', 'SUPER')
@@ -38,7 +39,7 @@ def normalize_hotkey(value: str) -> str:
 
 def display_hotkey(value: str) -> str:
     value = normalize_hotkey(value)
-    if value == DEFAULT_ACTIVATION_KEY:
+    if value == DOUBLE_SUPER_KEY:
         return '双击 Super'
     labels = {'CTRL': 'Ctrl', 'ALT': 'Alt', 'SHIFT': 'Shift', 'SUPER': 'Super'}
     return ' + '.join(labels.get(part, part.replace('_', ' ').title()) for part in value.split(' + '))
@@ -56,10 +57,10 @@ def register_activation_binding(value: str, previous: str | None = None) -> None
     commands = []
     if previous:
         previous = normalize_hotkey(previous)
-        if previous != value or value == DEFAULT_ACTIVATION_KEY:
+        if previous != value or value == DOUBLE_SUPER_KEY:
             commands.append(f'hl.unbind({json.dumps(previous)})')
     command = f'{executable_command()} --activate'
-    if value == DEFAULT_ACTIVATION_KEY:
+    if value == DOUBLE_SUPER_KEY:
         commands.append('hl.unbind("SUPER + SUPER_L")')
         command = f'{executable_command()} --super-press'
         commands.extend([

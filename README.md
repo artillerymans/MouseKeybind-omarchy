@@ -119,7 +119,7 @@ Esc：取消，不点击。
 
 程序不采集屏幕截图，不显示放大或旁置预览。F 直接重新显示网格，保持已有窗口和键盘焦点。
 
-一次启动可以连续定位、方向键微调和点击，直到主动退出或无操作超时。不在后台常驻、不自启动，不需要 root，不读取 /dev/input，不记录全局按键。启动直接显示网格；设置页面会在当前 Hyprland 会话注册全局唤起键，默认按两次 Super 唤起选择器。不提供拖拽或滚动。
+一次启动可以连续定位、方向键微调和点击，直到主动退出或无操作超时。不在后台常驻、不自启动，不需要 root，不读取 /dev/input，不记录全局按键。启动直接显示网格；设置页面会在当前 Hyprland 会话注册全局唤起键，默认使用 `SUPER + B` 唤起选择器。不提供拖拽或滚动。
 
 ## 命令行参数
 
@@ -195,7 +195,7 @@ cp -i config.example.toml ~/.config/mousekeybind-omarchy/config.toml
     alphabet = "asdfghjklqwertyuiopzxcvbnm"
     font_size = 14.0
     idle_timeout = 120.0
-    activation_key = "SUPER + SUPER_L"
+    activation_key = "SUPER + B"
 
 alphabet 必须由不重复的小写英文字母组成，至少两个字符；末级分区固定使用数字 1–9，不受此项影响。idle_timeout = 0 禁用自动取消。font_size 控制标签字号，细选字号上限为 14，并按格子大小限制以避免重叠。行列过大可能导致标签太密，建议保留默认值；很小的目标可使用末级递归分区。选择点仍是当前区域中心，不是对按钮或链接进行语义识别。
 
@@ -205,7 +205,7 @@ alphabet 必须由不重复的小写英文字母组成，至少两个字符；�
 | `alphabet` | 至少两个互不重复的小写 ASCII 字母 |
 | `font_size` | 4–128 的有限数值；显示时仍受格子大小限制 |
 | `idle_timeout` | 0–86400 秒；0 禁用自动取消 |
-| `activation_key` | Hyprland 组合键，默认 `SUPER + SUPER_L`，即双击 Super |
+| `activation_key` | Hyprland 组合键，默认 `SUPER + B` |
 
 配置必须是扁平 TOML；未知字段及无效值会报错。命令行 `--timeout` 优先于配置，但不接受 0；要禁用超时，请使用配置文件。
 

@@ -141,7 +141,7 @@ class SettingsWindow:
         self.record_button.connect('clicked', self._start_capture)
         binding_row.append(self.record_button)
 
-        hint = Gtk.Label(label='默认按键为双击 Super。录入时按下一个组合键，或连续按两次同一个修饰键。')
+        hint = Gtk.Label(label='默认按键为 Super + B。录入时按下一个组合键，或连续按两次同一个修饰键。')
         hint.add_css_class('hint')
         hint.set_wrap(True)
         hint.set_xalign(0)
