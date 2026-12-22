@@ -17,8 +17,6 @@ def positive_float(value):
 def main():
     parser = argparse.ArgumentParser(description='用键盘标签定位并点击 — Hyprland / Wayland')
     parser.add_argument('--version', action='version', version=__version__)
-    parser.add_argument('--button', choices=['left', 'right', 'middle'], default='left', help='定位后 Enter 使用的鼠标按键，默认 left')
-    parser.add_argument('--double', action='store_true', help='定位后 Enter 执行双击；标签只定位，不自动点击')
     parser.add_argument('--timeout', type=positive_float, default=None, help='无操作自动取消秒数，默认读取配置（120 秒）')
     parser.add_argument('--monitor', help='指定输出名称；默认当前屏幕')
     parser.add_argument('--doctor', action='store_true', help='只检查环境，不移动或点击鼠标')

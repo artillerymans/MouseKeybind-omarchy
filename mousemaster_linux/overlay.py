@@ -155,8 +155,8 @@ def draw_hud(cr, width, height, selection, target, bounds, args):
         return
     stage = (4 if selection.precision else 3) if normal else (3 if selection.precision else 2)
     title = '已定位' if normal else '精确定位'
-    caption = '点击后保持控制；退出后可打字' if normal else '输入标签直接定位；Shift + 末字母可细分'
-    actions = ([('↑↓←→', '微调 / 长按加速'), (';', '单击'), (';;', '双击'), ("'", '右键'), ('右Shift', '中键'), ('.', '点击并退出'), ('F', '重选'), ('Esc', '退出')]
+    caption = 'J/K/L 点击后退出；快速再按一次可双击' if normal else '输入标签直接定位；Shift + 末字母可细分'
+    actions = ([('↑↓←→', '微调 / 长按加速'), ('J', '左键'), ('K', '中键'), ('L', '右键'), ('F', '重选'), ('Esc', '退出')]
                if normal else [('Enter', '区域中心'), ('退格', '返回'), ('Tab', '换屏'), ('Esc', '退出')])
     if selection.precision and not normal:
         rect = selection.session.rect
@@ -214,14 +214,12 @@ def draw_hud(cr, width, height, selection, target, bounds, args):
     for dx, line, kw, key, description in positions:
         ky = y + 54 + line * 30
         rounded(cr, x + dx, ky, kw, 22, 4)
-        cr.set_source_rgba(*(AMBER if key == '.' else BLUE), .14)
+        cr.set_source_rgba(*BLUE, .14)
         cr.fill()
-        text(cr, key, x + dx + 7, ky + 2, 13, AMBER if key == '.' else TEXT, bold=True)
+        text(cr, key, x + dx + 7, ky + 2, 13, TEXT, bold=True)
         text(cr, description, x + dx + kw + 7, ky + 2, 13, MUTED)
     if normal:
-        button = {'left': '左键', 'right': '右键', 'middle': '中键'}[args.button]
-        count = '双击' if args.double else '单击'
-        text(cr, f'Enter  {button}{count}     F2  切换单 / 双击     Q / P  也可退出',
+        text(cr, 'Q / P / Esc 退出，定位后按 F 可重新选择',
              x + 18, y + dock_height - 24, 12, MUTED, max_width=dock_width - 36)
 
 

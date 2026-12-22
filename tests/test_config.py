@@ -9,24 +9,21 @@ from mousemaster_linux import config
 
 class ConfigTests(unittest.TestCase):
     def test_example_matches_defaults_and_supports_two_stage_click(self):
-        from mousemaster_linux.model import HintSession, Rect
+        from mousemaster_linux.model import Rect
+        from mousemaster_linux.selection import Selection
         example = Path(__file__).resolve().parents[1] / 'config.example.toml'
         self.assertTrue(example.is_file())
         settings = config.load_config(example)
         self.assertEqual(settings, config.Settings())
-        session = HintSession(Rect(0, 0, 1920, 1080), settings.columns,
+        selection = Selection(Rect(0, 0, 1920, 1080), settings.columns,
                               settings.rows, settings.alphabet)
-        self.assertEqual(len(session.hints), 336)
-        target = session.hints[100]
-        result = None
-        for char in target.label:
-            result = session.feed(char)
-        self.assertEqual(result, target)
-        fine = HintSession(result.rect, 6, 6, settings.alphabet)
-        self.assertEqual(len(fine.hints), 36)
-        for char in fine.hints[-1].label:
-            result = fine.feed(char)
-        self.assertEqual(result, fine.hints[-1])
+        self.assertTrue(all(len(hint.label) == 1 for hint in selection.session.hints))
+        target = selection.session.hints[-1]
+        self.assertIsNone(selection.type(target.label))
+        self.assertTrue(selection.fine)
+        self.assertTrue(all(len(hint.label) == 1 for hint in selection.session.hints))
+        fine = selection.session.hints[-1]
+        self.assertEqual(selection.type(fine.label), fine.center)
 
     def test_invalid_values_raise_value_error(self):
         bad_documents = [

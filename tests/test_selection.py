@@ -6,6 +6,7 @@ from mousemaster_linux.selection import Selection
 class SelectionTests(unittest.TestCase):
     def test_default_final_label_locates_immediately_without_precision_or_enter(self):
         state = Selection(Rect(0, 0, 1200, 600))
+        self.assertTrue(all(len(hint.label) == 1 for hint in state.session.hints))
         for char in state.session.hints[7].label:
             state.type(char)
         hint = state.session.hints[8]
@@ -13,6 +14,14 @@ class SelectionTests(unittest.TestCase):
             result = state.type(char)
         self.assertEqual(result, hint.center)
         self.assertFalse(state.precision)
+
+    def test_both_selection_levels_use_single_letter_labels(self):
+        state = Selection(Rect(0, 0, 1920, 1080))
+        self.assertTrue(all(len(hint.label) == 1 for hint in state.session.hints))
+        first = state.session.hints[0]
+        state.type(first.label)
+        self.assertTrue(state.fine)
+        self.assertTrue(all(len(hint.label) == 1 for hint in state.session.hints))
 
     def test_final_label_opens_precision_grid_without_committing(self):
         state = Selection(Rect(0, 0, 1200, 600), 4, 2, 'asdf')
@@ -22,7 +31,7 @@ class SelectionTests(unittest.TestCase):
         self.assertIsNone(result)
         self.assertTrue(state.fine)
         self.assertEqual(state.session.rect, first.rect)
-        target = state.session.hints[7]
+        target = state.session.hints[-1]
         for char in target.label:
             result = state.type(char, refine=True)
         self.assertIsNone(result)
@@ -42,13 +51,13 @@ class SelectionTests(unittest.TestCase):
 
     def test_precision_refines_to_pixel_scale_and_backtracks_each_level(self):
         state = Selection(Rect(-3440, -1440, 3440, 1440))
-        for char in state.session.hints[100].label:
+        for char in state.session.hints[10].label:
             state.type(char)
         fine = state.session
         for char in fine.hints[20].label:
             state.type(char, refine=True)
         regions = [state.session.rect]
-        for digit in '1919':
+        for digit in '191919':
             if max(state.session.rect.width, state.session.rect.height) <= 1:
                 break
             expected = state.session.hints[int(digit) - 1].rect

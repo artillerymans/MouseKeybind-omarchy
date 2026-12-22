@@ -1,6 +1,8 @@
 # Optional: copy to ~/.config/mousekeybind-omarchy/config.toml
 # Flat TOML only; unknown keys and invalid values are rejected.
-# Initial hint grid: integer dimensions, each between 1 and 256.
+# Preferred initial hint grid: integer dimensions, each between 1 and 256.
+# If the requested grid has more cells than the alphabet, it is reduced to a
+# nearby aspect ratio so every cell keeps a single-letter label.
 columns = 24
 rows = 14
 # At least two distinct lowercase ASCII letters (a-z).
@@ -10,6 +12,7 @@ font_size = 14.0
 # Cancel after this many idle seconds; 0 disables automatic cancellation.
 idle_timeout = 120.0
 activation_key = "SUPER + B"
-# Fine 6x6 labels locate directly. Optional Shift + last fine letter opens
+# Fine labels locate directly with one letter per cell. Optional Shift + last
+# fine letter opens
 # recursive 3x3 precision (digits 1-9, Enter to locate). These interactions
 # are controlled by the click UI, not this file.

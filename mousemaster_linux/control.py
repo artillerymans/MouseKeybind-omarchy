@@ -19,7 +19,12 @@ def request_stop():
     with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as client:
         client.settimeout(2)
         # Linux abstract address needs no filesystem cleanup on interruption.
-        client.bind('\0mousekeybind-quit-' + uuid.uuid4().hex)
+        try:
+            client.bind('\0mousekeybind-quit-' + uuid.uuid4().hex)
+        except OSError:
+            # Some restricted sessions disable abstract UNIX datagrams. There
+            # cannot be a reachable selector through this channel in that case.
+            return False
         try:
             client.connect(str(path))
             client.send(b'quit')

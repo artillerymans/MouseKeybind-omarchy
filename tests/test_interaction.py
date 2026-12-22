@@ -61,7 +61,7 @@ class InteractionTests(unittest.TestCase):
         self.type_label('19')
         self.assertLess(self.app.selection.session.rect.width, first.width / 3)
         refined = self.app.selection.session.rect
-        for key in (Gdk.KEY_Left, Gdk.KEY_semicolon, Gdk.KEY_apostrophe, Gdk.KEY_period):
+        for key in (Gdk.KEY_Left, Gdk.KEY_x, Gdk.KEY_y, Gdk.KEY_z):
             self.key(key)
         self.assertEqual(self.app.selection.session.rect, refined)
         self.app.desktop.move_to.assert_not_called()
@@ -74,8 +74,8 @@ class InteractionTests(unittest.TestCase):
         self.assertEqual(self.app.target, tuple(map(round, refined.center)))
         self.app.pointer.button.assert_not_called()
         self.assertIs(self.app.window, window)
-        self.key(Gdk.KEY_semicolon)
-        self.assertEqual(self.app.pointer.button.call_count, 2)
+        self.key(Gdk.KEY_x)
+        self.app.pointer.button.assert_not_called()
 
     def test_located_marker_and_click_use_same_integer_coordinate_inside_screen(self):
         self.app.bounds = Rect(-1200, -800, 1200, 800)
@@ -86,7 +86,7 @@ class InteractionTests(unittest.TestCase):
                 self.app.locate(point)
                 self.assertEqual(self.app.target, expected)
                 self.app.desktop.move_to.assert_called_with(*expected)
-                self.key(Gdk.KEY_semicolon)
+                self.key(Gdk.KEY_x)
                 self.app.desktop.move_to.assert_called_with(*expected)
 
     def test_arrows_nudge_selected_point_one_logical_pixel(self):
@@ -101,7 +101,7 @@ class InteractionTests(unittest.TestCase):
                 self.app.desktop.move_to.assert_called_with(*expected)
         self.app.pointer.button.assert_not_called()
         self.assertFalse(self.app.finished)
-        self.key(Gdk.KEY_semicolon)
+        self.key(Gdk.KEY_x)
         self.app.desktop.move_to.assert_called_with(*expected)
 
     def test_held_arrow_accelerates_linearly_until_release(self):
@@ -140,7 +140,7 @@ class InteractionTests(unittest.TestCase):
                     if action == 'reselect':
                         self.key(Gdk.KEY_f)
                     elif action == 'click':
-                        self.key(Gdk.KEY_semicolon)
+                        self.key(Gdk.KEY_j)
                     elif action == 'exit':
                         self.key(Gdk.KEY_Escape)
                     elif action == 'focus':
@@ -213,56 +213,44 @@ class InteractionTests(unittest.TestCase):
 
     def test_click_waits_for_key_release_before_relinquishing_focus(self):
         self.locate()
-        self.app._key(None, Gdk.KEY_semicolon, 47, Gdk.ModifierType(0))
+        self.app._key(None, Gdk.KEY_j, 47, Gdk.ModifierType(0))
         self.app.pointer.button.assert_not_called()
-        self.app._release(None, Gdk.KEY_semicolon, 47, Gdk.ModifierType(0))
+        self.app._release(None, Gdk.KEY_j, 47, Gdk.ModifierType(0))
+        self.app._flush_tap()
         self.assertEqual(self.app.pointer.button.call_count, 2)
 
-    def test_semicolon_clicks_once_and_keeps_mode_active(self):
+    def test_j_clicks_once_and_exits_after_tap_window(self):
         self.locate()
-        self.key(Gdk.KEY_semicolon)
+        self.app._key(None, Gdk.KEY_j, 47, Gdk.ModifierType(0))
+        self.app._release(None, Gdk.KEY_j, 47, Gdk.ModifierType(0))
+        self.app._flush_tap()
         self.assertEqual(self.app.pointer.button.call_args_list, [
             (('left', True),), (('left', False),)])
-        self.assertFalse(self.app.finished)
-        self.app.window.destroy.assert_not_called()
-
-    def test_two_semicolons_produce_two_independent_clicks(self):
-        self.locate()
-        self.key(Gdk.KEY_semicolon)
-        self.key(Gdk.KEY_semicolon)
-        self.assertEqual(self.app.pointer.button.call_count, 4)
-
-    def test_right_and_middle_are_available_without_relaunch(self):
-        self.locate()
-        self.key(Gdk.KEY_apostrophe)
-        self.key(Gdk.KEY_Shift_R)
-        self.assertEqual(self.app.pointer.button.call_args_list, [
-            (('right', True),), (('right', False),),
-            (('middle', True),), (('middle', False),)])
-
-    def test_j_k_l_select_left_middle_and_right_clicks(self):
-        self.locate()
-        self.key(Gdk.KEY_j)
-        self.key(Gdk.KEY_k)
-        self.key(Gdk.KEY_l)
-        self.assertEqual(self.app.pointer.button.call_args_list, [
-            (('left', True),), (('left', False),),
-            (('middle', True),), (('middle', False),),
-            (('right', True),), (('right', False),),
-        ])
-
-    def test_repeating_j_produces_two_clicks(self):
-        self.locate()
-        self.key(Gdk.KEY_j)
-        self.key(Gdk.KEY_j)
-        self.assertEqual(self.app.pointer.button.call_count, 4)
-
-    def test_period_left_clicks_and_exits(self):
-        self.locate()
-        self.key(Gdk.KEY_period)
-        self.assertEqual(self.app.pointer.button.call_count, 2)
         self.assertTrue(self.app.finished)
-        self.assertIsNone(self.app.window)
+
+    def test_two_j_taps_produce_a_double_click_and_exit(self):
+        self.locate()
+        with patch.object(self.app, 'click') as click:
+            self.key(Gdk.KEY_j)
+            self.key(Gdk.KEY_j)
+            click.assert_called_once_with('left', 2, True)
+
+    def test_k_and_l_map_to_middle_and_right(self):
+        for keyval, button in ((Gdk.KEY_k, 'middle'), (Gdk.KEY_l, 'right')):
+            with self.subTest(key=keyval):
+                self.setUp()
+                self.locate()
+                with patch.object(self.app, 'click') as click:
+                    self.key(keyval)
+                    self.app._flush_tap()
+                    click.assert_called_once_with(button, 1, True)
+
+    def test_removed_click_keys_do_nothing(self):
+        self.locate()
+        for key in (Gdk.KEY_semicolon, Gdk.KEY_apostrophe, Gdk.KEY_Shift_R, Gdk.KEY_period, Gdk.KEY_Return):
+            self.key(key)
+        self.app.pointer.button.assert_not_called()
+        self.assertFalse(self.app.finished)
 
     def test_f_returns_to_hints_without_clicking(self):
         self.locate()
@@ -292,9 +280,8 @@ class InteractionTests(unittest.TestCase):
                 self.app.pointer.button.assert_not_called()
 
     def test_click_keys_do_nothing_during_hint_input(self):
-        self.key(Gdk.KEY_semicolon)
-        self.key(Gdk.KEY_apostrophe)
-        self.key(Gdk.KEY_period)
+        for key in (Gdk.KEY_j, Gdk.KEY_k, Gdk.KEY_l):
+            self.key(key)
         self.app.pointer.button.assert_not_called()
         self.assertFalse(self.app.finished)
 

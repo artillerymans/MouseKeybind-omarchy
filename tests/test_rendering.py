@@ -78,6 +78,7 @@ class FineTransparencyTests(unittest.TestCase):
                 # Exercise global-to-local conversion on negative-origin monitors.
                 self.app.bounds = Rect(-width, -height, width, height)
                 self.app.selection = Selection(self.app.bounds, columns, rows)
+                index = min(index, len(self.app.selection.session.hints) - 1)
                 for char in self.app.selection.session.hints[index].label:
                     self.app.selection.type(char)
                 surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
@@ -108,6 +109,7 @@ class FineTransparencyTests(unittest.TestCase):
         for _ in range(2):
             for char in self.app.selection.session.hints[20].label:
                 self.app.selection.type(char, refine=True)
+        self.app.selection.type('1')
         self.assertTrue(self.app.selection.precision)
         surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 3440, 1440)
         cr = cairo.Context(surface)

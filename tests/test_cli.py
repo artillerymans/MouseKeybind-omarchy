@@ -10,11 +10,11 @@ class CLITests(unittest.TestCase):
     def run_cli(self, *args):
         return subprocess.run(['/usr/bin/python', '-m', 'mousemaster_linux', *args], cwd=ROOT, capture_output=True, text=True, timeout=10)
 
-    def test_help_lists_click_options(self):
+    def test_help_lists_selection_options(self):
         result = self.run_cli('--help')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('--button', result.stdout)
-        self.assertIn('--double', result.stdout)
+        self.assertIn('--settings', result.stdout)
+        self.assertNotIn('--button', result.stdout)
 
     def test_timeout_must_be_positive(self):
         result = self.run_cli('--timeout', '-1')

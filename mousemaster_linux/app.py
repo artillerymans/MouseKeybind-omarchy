@@ -42,6 +42,9 @@ class ClickApp:
                           next((i for i, m in enumerate(monitors) if m.get('focused')), 0))
         self.keycodes = set()
         self.pending_clicks = {}
+        self.tap_buttons = {}
+        self.tap_pending = None
+        self.tap_timer = None
         self.motion = None
         self.motion_timer = None
         self.timer = None
@@ -172,6 +175,9 @@ class ClickApp:
         self.keycodes.discard(keycode)
         if self.motion is not None and self.motion[0] == keycode:
             self._stop_motion()
+        tap_button = self.tap_buttons.pop(keycode, None)
+        if tap_button is not None and not self.finished:
+            self._queue_tap(tap_button)
         action = self.pending_clicks.pop(keycode, None)
         if action is not None and not self.finished:
             try:
@@ -189,8 +195,6 @@ class ClickApp:
                 self.cancel()
             elif self.busy:
                 return True
-            elif keyval == Gdk.KEY_F2:
-                self.args.double = not self.args.double
             elif keyval in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
                 self._stop_motion()
                 self.index = (self.index + (-1 if state & Gdk.ModifierType.SHIFT_MASK else 1)) % len(self.monitors)
@@ -232,24 +236,37 @@ class ClickApp:
             self._stop_motion()
             self.target = None
             self.selection = Selection(self.bounds, self.settings.columns, self.settings.rows, self.settings.alphabet)
-        elif keyval == Gdk.KEY_semicolon:
-            self.pending_clicks[keycode] = ('left', 1, False)
-        elif keyval == Gdk.KEY_apostrophe:
-            self.pending_clicks[keycode] = ('right', 1, False)
-        elif keyval == Gdk.KEY_Shift_R:
-            self.pending_clicks[keycode] = ('middle', 1, False)
         elif keyval in (Gdk.KEY_j, Gdk.KEY_J):
-            self.pending_clicks[keycode] = ('left', 1, False)
+            self.tap_buttons[keycode] = 'left'
         elif keyval in (Gdk.KEY_k, Gdk.KEY_K):
-            self.pending_clicks[keycode] = ('middle', 1, False)
+            self.tap_buttons[keycode] = 'middle'
         elif keyval in (Gdk.KEY_l, Gdk.KEY_L):
-            self.pending_clicks[keycode] = ('right', 1, False)
-        elif keyval == Gdk.KEY_period:
-            self.pending_clicks[keycode] = ('left', 1, True)
-        elif keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
-            self.pending_clicks[keycode] = (self.args.button, 2 if self.args.double else 1, False)
-        if keycode in self.pending_clicks:
+            self.tap_buttons[keycode] = 'right'
+        if keycode in self.pending_clicks or keycode in self.tap_buttons:
             self._stop_motion()
+
+    def _queue_tap(self, button):
+        if self.tap_pending is not None:
+            if self.tap_pending == button:
+                if self.tap_timer is not None:
+                    GLib.source_remove(self.tap_timer)
+                    self.tap_timer = None
+                self.tap_pending = None
+                self.click(button, 2, True)
+                return
+            self._flush_tap()
+            if self.finished:
+                return
+        self.tap_pending = button
+        self.tap_timer = GLib.timeout_add(300, self._flush_tap)
+
+    def _flush_tap(self):
+        button = self.tap_pending
+        self.tap_pending = None
+        self.tap_timer = None
+        if button is not None and not self.finished:
+            self.click(button, 1, True)
+        return GLib.SOURCE_REMOVE
 
     def _stop_motion(self):
         if self.motion_timer is not None:
@@ -289,6 +306,11 @@ class ClickApp:
 
     def cancel(self):
         self._stop_motion()
+        if self.tap_timer is not None:
+            GLib.source_remove(self.tap_timer)
+            self.tap_timer = None
+        self.tap_pending = None
+        self.tap_buttons.clear()
         self.finished = True
         if self.window:
             self.window.destroy()
