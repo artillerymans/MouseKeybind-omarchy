@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+native/*.so
+native/*-client-protocol.h
+native/*-protocol.c

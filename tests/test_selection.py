@@ -1,0 +1,86 @@
+import unittest
+from mousemaster_linux.model import Rect
+from mousemaster_linux.selection import Selection
+
+
+class SelectionTests(unittest.TestCase):
+    def test_default_final_label_locates_immediately_without_precision_or_enter(self):
+        state = Selection(Rect(0, 0, 1200, 600))
+        for char in state.session.hints[7].label:
+            state.type(char)
+        hint = state.session.hints[8]
+        for char in hint.label:
+            result = state.type(char)
+        self.assertEqual(result, hint.center)
+        self.assertFalse(state.precision)
+
+    def test_final_label_opens_precision_grid_without_committing(self):
+        state = Selection(Rect(0, 0, 1200, 600), 4, 2, 'asdf')
+        first = state.session.hints[1]
+        for char in first.label:
+            result = state.type(char)
+        self.assertIsNone(result)
+        self.assertTrue(state.fine)
+        self.assertEqual(state.session.rect, first.rect)
+        target = state.session.hints[7]
+        for char in target.label:
+            result = state.type(char, refine=True)
+        self.assertIsNone(result)
+        self.assertTrue(state.precision)
+        self.assertEqual(state.session.rect, target.rect)
+        self.assertEqual((state.session.columns, state.session.rows), (3, 3))
+        self.assertEqual([h.label for h in state.session.hints], list('123456789'))
+        self.assertEqual(state.center, target.center)
+
+    def test_backspace_from_fine_returns_to_screen(self):
+        state = Selection(Rect(0, 0, 1200, 600), 4, 2, 'asdf')
+        for c in state.session.hints[0].label:
+            state.type(c)
+        state.back()
+        self.assertFalse(state.fine)
+        self.assertEqual(state.session.rect, state.root)
+
+    def test_precision_refines_to_pixel_scale_and_backtracks_each_level(self):
+        state = Selection(Rect(-3440, -1440, 3440, 1440))
+        for char in state.session.hints[100].label:
+            state.type(char)
+        fine = state.session
+        for char in fine.hints[20].label:
+            state.type(char, refine=True)
+        regions = [state.session.rect]
+        for digit in '1919':
+            if max(state.session.rect.width, state.session.rect.height) <= 1:
+                break
+            expected = state.session.hints[int(digit) - 1].rect
+            self.assertIsNone(state.type(digit))
+            self.assertEqual(state.session.rect, expected)
+            regions.append(expected)
+        self.assertLessEqual(max(state.session.rect.width, state.session.rect.height), 1)
+        terminal = state.session.rect
+        for char in '159az':
+            self.assertIsNone(state.type(char))
+            self.assertEqual(state.session.rect, terminal)
+        for rect in reversed(regions[:-1]):
+            state.back()
+            self.assertTrue(state.precision)
+            self.assertEqual(state.session.rect, rect)
+        state.back()
+        self.assertFalse(state.precision)
+        self.assertTrue(state.fine)
+        self.assertIs(state.session, fine)
+        state.back()
+        self.assertFalse(state.fine)
+        self.assertEqual(state.session.rect, state.root)
+
+    def test_invalid_label_does_not_click(self):
+        state = Selection(Rect(0, 0, 1200, 600), 4, 2, 'asdf')
+        self.assertIsNone(state.type('!'))
+        self.assertFalse(state.fine)
+
+    def test_enter_targets_current_region_center(self):
+        state = Selection(Rect(-600, 0, 1200, 600), 4, 2, 'asdf')
+        self.assertEqual(state.center, (0, 300))
+
+
+if __name__ == '__main__':
+    unittest.main()
