@@ -160,6 +160,7 @@ func (s *selector) show() {
 		Frameless:   true,
 		Transparent: true,
 		AlwaysOnTop: true,
+		FullScreen:  true,
 		SkipTaskbar: true,
 		Content:     ui.View(s.view),
 	})
