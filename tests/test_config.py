@@ -8,7 +8,7 @@ from mousemaster_linux import config
 
 
 class ConfigTests(unittest.TestCase):
-    def test_example_matches_defaults_and_supports_two_stage_click(self):
+    def test_example_matches_defaults_and_supports_three_stage_selection(self):
         from mousemaster_linux.model import Rect
         from mousemaster_linux.selection import Selection
         example = Path(__file__).resolve().parents[1] / 'config.example.toml'
@@ -23,7 +23,9 @@ class ConfigTests(unittest.TestCase):
         self.assertTrue(selection.fine)
         self.assertTrue(all(len(hint.label) == 1 for hint in selection.session.hints))
         fine = selection.session.hints[-1]
-        self.assertEqual(selection.type(fine.label), fine.center)
+        self.assertIsNone(selection.type(fine.label))
+        third = selection.session.hints[-1]
+        self.assertEqual(selection.type(third.label), third.center)
 
     def test_invalid_values_raise_value_error(self):
         bad_documents = [

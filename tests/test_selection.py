@@ -4,11 +4,15 @@ from mousemaster_linux.selection import Selection
 
 
 class SelectionTests(unittest.TestCase):
-    def test_default_final_label_locates_immediately_without_precision_or_enter(self):
+    def test_third_level_label_locates_without_precision_or_enter(self):
         state = Selection(Rect(0, 0, 1200, 600))
         self.assertTrue(all(len(hint.label) == 1 for hint in state.session.hints))
         for char in state.session.hints[7].label:
             state.type(char)
+        second = state.session.hints[8]
+        for char in second.label:
+            state.type(char)
+        self.assertEqual(state.level, 3)
         hint = state.session.hints[8]
         for char in hint.label:
             result = state.type(char)
@@ -22,6 +26,19 @@ class SelectionTests(unittest.TestCase):
         state.type(first.label)
         self.assertTrue(state.fine)
         self.assertTrue(all(len(hint.label) == 1 for hint in state.session.hints))
+        state.type(state.session.hints[0].label)
+        self.assertEqual(state.level, 3)
+        self.assertTrue(all(len(hint.label) == 1 for hint in state.session.hints))
+
+    def test_backspace_returns_from_third_to_second_and_first_level(self):
+        state = Selection(Rect(0, 0, 1200, 600))
+        state.type(state.session.hints[0].label)
+        state.type(state.session.hints[0].label)
+        self.assertEqual(state.level, 3)
+        state.back()
+        self.assertEqual(state.level, 2)
+        state.back()
+        self.assertEqual(state.level, 1)
 
     def test_final_label_opens_precision_grid_without_committing(self):
         state = Selection(Rect(0, 0, 1200, 600), 4, 2, 'asdf')

@@ -131,10 +131,10 @@ def fine_label_layout(cr, value, width, height, preferred_size):
     return label
 
 
-def draw_fine_labels(cr, bounds, session, settings):
+def draw_fine_labels(cr, bounds, session, settings, scale=1.0):
     for hint in session.matches:
         r = hint.rect
-        label = fine_label_layout(cr, hint.label, r.width, r.height, settings.font_size * 4 / 3)
+        label = fine_label_layout(cr, hint.label, r.width, r.height, settings.font_size * scale)
         ink, _ = label.get_pixel_extents()
         x, y = hint.center[0] - bounds.x, hint.center[1] - bounds.y
         cr.new_path()
@@ -153,9 +153,9 @@ def draw_hud(cr, width, height, selection, target, bounds, args):
     # Coarse labels occupy the whole screen: no safe area for a help card.
     if not normal and not fine:
         return
-    stage = (4 if selection.precision else 3) if normal else (3 if selection.precision else 2)
-    title = '已定位' if normal else '精确定位'
-    caption = 'J/K/L 点击后退出；快速再按一次可双击' if normal else '输入标签直接定位；Shift + 末字母可细分'
+    stage = (4 if selection.precision else 3) if normal else (selection.level + 1 if selection.precision else selection.level)
+    title = '已定位' if normal else f'第 {selection.level} 级选择'
+    caption = 'J/K/L 点击后退出；快速再按一次可双击' if normal else '输入一个字母进入下一级；Shift + 末字母可细分'
     actions = ([('↑↓←→', '微调 / 长按加速'), ('J', '左键'), ('K', '中键'), ('L', '右键'), ('F', '重选'), ('Esc', '退出')]
                if normal else [('Enter', '区域中心'), ('退格', '返回'), ('Tab', '换屏'), ('Esc', '退出')])
     if selection.precision and not normal:
@@ -256,7 +256,7 @@ def draw_overlay(cr, width, height, bounds, selection, target, settings, args):
                 # Tiny cells cannot hold readable digits. Keep the spatial key
                 # map in the help, not a magnified or detached selection panel.
                 if min(source.width, source.height) / 3 >= 14:
-                    draw_fine_labels(cr, bounds, session, settings)
+                    draw_fine_labels(cr, bounds, session, settings, .75)
                 px, py = bounds.pixel_point(session.rect.center)
                 x, y = px - bounds.x, py - bounds.y
                 cr.new_path()
@@ -275,7 +275,8 @@ def draw_overlay(cr, width, height, bounds, selection, target, settings, args):
             else:
                 grid(cr, source, session.columns, session.rows, .12)
                 outline(cr, source)
-                draw_fine_labels(cr, bounds, session, settings)
+                scale = {2: 1.0, 3: .75}.get(selection.level, .75)
+                draw_fine_labels(cr, bounds, session, settings, scale)
         else:
             grid(cr, Rect(0, 0, width, height), session.columns, session.rows, .10)
             for hint in session.matches:

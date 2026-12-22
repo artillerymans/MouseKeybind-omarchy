@@ -38,6 +38,8 @@ class InteractionTests(unittest.TestCase):
         self.type_label(self.app.selection.session.hints[7].label)
         hint = self.app.selection.session.hints[8]
         self.type_label(hint.label)
+        hint = self.app.selection.session.hints[8]
+        self.type_label(hint.label)
         return tuple(map(round, hint.center))
 
     def test_final_label_locates_without_enter_click_or_exit(self):
