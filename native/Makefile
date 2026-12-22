@@ -9,7 +9,7 @@ PROTOCOL = ../protocols/wlr-virtual-pointer-unstable-v1.xml
 GENERATED = wlr-virtual-pointer-unstable-v1-client-protocol.h wlr-virtual-pointer-unstable-v1-protocol.c
 
 .PHONY: all clean
-all: libmousekeybind-pointer.so
+all: libmousekeybind-pointer.so libmousekeybind-pointer.a
 
 wlr-virtual-pointer-unstable-v1-client-protocol.h: $(PROTOCOL)
 	$(WAYLAND_SCANNER) client-header $< $@
@@ -20,5 +20,14 @@ wlr-virtual-pointer-unstable-v1-protocol.c: $(PROTOCOL)
 libmousekeybind-pointer.so: pointer.c $(GENERATED)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -shared -o $@ pointer.c wlr-virtual-pointer-unstable-v1-protocol.c $(LDFLAGS) $(LDLIBS)
 
+pointer.o: pointer.c $(GENERATED)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ pointer.c
+
+wlr-virtual-pointer-unstable-v1-protocol.o: wlr-virtual-pointer-unstable-v1-protocol.c $(GENERATED)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c -o $@ wlr-virtual-pointer-unstable-v1-protocol.c
+
+libmousekeybind-pointer.a: pointer.o wlr-virtual-pointer-unstable-v1-protocol.o
+	ar rcs $@ $^
+
 clean:
-	rm -f libmousekeybind-pointer.so $(GENERATED)
+	rm -f libmousekeybind-pointer.so libmousekeybind-pointer.a pointer.o wlr-virtual-pointer-unstable-v1-protocol.o $(GENERATED)

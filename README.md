@@ -11,7 +11,7 @@
 - 左键、右键、中键、双击，以及一次点击后退出。
 - 同一次启动中连续定位和点击，支持切换显示器。
 - 原位透明选区、描边字母、定位圆环和分阶段按键提示。
-- Esc 退出、焦点丢失自动关闭、再次启动关闭已有实例，以及独立的 `--quit` 退出通道。
+- Esc 退出、无操作自动关闭，以及全局快捷键重新唤起。
 - 不需要 root，不读取 `/dev/input`，不安装常驻服务，不采集屏幕截图。
 
 当前不支持拖拽、滚动、UI 元素识别、缩放、键位重映射或上游 `.properties` 配置。**落点是当前分区中心取整后的坐标，不是自动识别到的按钮中心；可继续细分或定位后用方向键修正。** 已统一落点标记与鼠标使用的整数坐标，但不能据此认定所有偏差反馈均已修复，见下文“定位精度与已知问题”。
@@ -91,11 +91,7 @@ make
 
 退出保护：浮窗失去键盘焦点约 150 毫秒后会自动关闭，避免留下无法操作的顶层遮挡；点击时正常的短暂焦点交接不会退出。启动后 1 秒仍未获得键盘焦点也会关闭。
 
-若按键无法退出，可再次运行 mousekeybind-omarchy（或再次从应用启动器启动），它会关闭已有浮窗，而不是仅提示“已经打开”。也可以明确执行：
-
-    mousekeybind-omarchy --quit
-
-该退出通道使用当前桌面会话内的本地 socket，不依赖浮窗键盘焦点；没有运行实例时不会启动新浮窗。--doctor 仍只检查环境，不关闭当前实例。退出通道不替代进程管理：若整个事件循环卡死，请结束该进程。
+若按键无法退出，可再次按全局唤起键隐藏或重新显示选择层。事件循环完全卡死时需结束对应进程。
 
 ### 选择阶段与辅助按键
 
@@ -104,7 +100,7 @@ make
 标签选择期间，Backspace 删除输入；细选时输入为空则返回全屏网格，末级分区时逐层返回。细选和末级分区时 Enter 只定位当前区域中心；粗选时 Enter 不执行操作。Q/P/F 在字母标签阶段仍是普通标签字母，在数字分区阶段不执行操作；确认定位后才恢复退出或重选功能。
 Tab / Shift+Tab：切换下一个 / 上一个屏幕。
 Esc：取消，不点击。
-默认 120 秒没有按键会自动取消；--timeout 30 可覆盖此时限。
+默认 120 秒没有按键会自动取消，可在配置文件中调整 `idle_timeout`。
 
 
 ### 显示方式
@@ -121,10 +117,8 @@ Esc：取消，不点击。
 
 | 参数 | 作用 |
 | --- | --- |
-| `--timeout SECONDS` | 覆盖无操作超时，必须是大于 0 的有限数值 |
 | `--monitor NAME` | 指定显示器输出名称，默认选择当前屏幕 |
-| `--doctor` | 检查 Hyprland IPC、GTK4 layer-shell 和 virtual-pointer，不关闭已有实例 |
-| `--quit` | 关闭已有实例；没有实例时直接返回，不打开浮窗 |
+| `--doctor` | 检查 Hyprland IPC、MyGo 原生 UI 和 virtual-pointer |
 | `--settings` | 打开全局唤起键设置页面 |
 | `--version` | 显示版本 |
 | `-h` / `--help` | 显示帮助 |
@@ -132,7 +126,7 @@ Esc：取消，不点击。
 例如：
 
 ```sh
-./bin/mousekeybind-omarchy --timeout 30
+./bin/mousekeybind-omarchy
 ./bin/mousekeybind-omarchy --settings
 hyprctl monitors -j
 ```
@@ -199,11 +193,11 @@ alphabet 必须由不重复的小写英文字母组成，至少两个字符；�
 | `idle_timeout` | 0–86400 秒；0 禁用自动取消 |
 | `activation_key` | Hyprland 组合键，默认 `SUPER + B` |
 
-配置必须是扁平 TOML；未知字段及无效值会报错。命令行 `--timeout` 优先于配置，但不接受 0；要禁用超时，请使用配置文件。
+配置必须是扁平 TOML；未知字段及无效值会报错。`idle_timeout` 控制无操作自动退出，设置为 0 可禁用。
 
 ## 支持范围
 
-实测环境：Omarchy，Hyprland 0.56.2，Wayland，GTK 4.24.1，gtk4-layer-shell 1.3.0，Python 3.14.8；3440×1440、缩放 1 的单显示器。
+实测环境：Omarchy，Hyprland 0.56.2，Wayland，Go 1.27，MyGo 0.9.0；3440×1440、缩放 1 的单显示器。
 
 该版本使用 Hyprland 0.56 Lua dispatcher：hl.dsp.cursor.move。不是 X11 应用；不支持 GNOME/KDE，也不保证旧版 Hyprland 的传统 dispatch 命令兼容。
 多屏切换、负坐标、旋转及缩放的坐标处理已有代码/单元测试，但当前没有多屏或缩放硬件实测。启动期间拔插显示器不受支持，需关闭后重新启动。
@@ -211,19 +205,17 @@ alphabet 必须由不重复的小写英文字母组成，至少两个字符；�
 
 ## 依赖与构建
 
-需要 Hyprland、Wayland 桌面会话、Python 3.11 或以上（使用标准库 `tomllib`），以及 GTK4、gtk4-layer-shell、PyGObject、pycairo、C 编译器、make、pkg-config、Wayland 开发库和 wayland-scanner。
+需要 Hyprland、Wayland 桌面会话、Go 1.27 或以上、C 编译器、make、pkg-config、Wayland 开发库和 wayland-scanner。原生窗口由 MyGo 绘制，不使用 HTML、JavaScript、GTK 或 WebView。
 
 兼容 Arch 系统上的相关包名：
 
-    gcc make pkgconf wayland gtk4 gtk4-layer-shell python python-gobject python-cairo
-
-测试真实桌面需要 wtype；可选的测试截图使用 grim。程序本身不依赖 grim，也不依赖 wtype 执行点击。
+    go gcc make pkgconf wayland wayland-protocols
 
     # 在项目根目录执行
-    make
-    ./bin/mousekeybind-omarchy --doctor
+    make build
+    ./build/mousekeybind-omarchy --doctor
 
-启动器固定使用 `/usr/bin/python`，确保能加载系统安装的 GI 绑定；仅在虚拟环境中安装 Python 包不能替代 GTK/Wayland 系统依赖。程序会在 GTK 加载前预加载 gtk4-layer-shell。
+`bin/mousekeybind-omarchy` 是兼容项目目录启动的包装入口，实际执行 `build/mousekeybind-omarchy`。
 
 ## 测试
 
@@ -231,24 +223,15 @@ alphabet 必须由不重复的小写英文字母组成，至少两个字符；�
 
     make test
 
-普通测试默认跳过两项需要真实桌面的超时测试。原生后端测试会使用本地模拟 Wayland 服务，运行实际编译出的 C 库。
+普通测试使用 Go 测试选择模型，可单独运行 `go test ./...`。
 
 真实桌面测试（会暂时显示覆盖层）：
 
     make desktop-test
 
-desktop-test 创建专用绘图区及文本输入窗口，仅点击测试窗口内部。测试期间请勿操作键鼠。除点击和键位检查外，测试还创建独立 layer-shell 浮窗抢占键盘焦点，验证旧选择层自动关闭，并验证外部退出、再次启动关闭以及退出后输入框可输入文字。最后恢复鼠标位置和原窗口焦点。单元测试中的 pointer 测试使用真实编译出的 C 后端和本地模拟 Wayland 服务；不是替代桌面实测的“成功”占位输出。
+desktop-test 只运行 Go 回归测试并提示进行人工桌面验证。实际桌面验证需要在 Hyprland 会话中启动 MyGo 原生窗口，检查透明覆盖层、三级字母输入、J/K/L 点击和全局快捷键。
 
 测试集覆盖定位不点击、三级单字母标签、方向键单步微调、长按线性加速、松键停止、屏幕边界、J/K/L 单击与双击退出、F 重选不同位置、Q/P/Esc 退出和异常焦点退出保护。长按场景在专用窗口中采样真实光标位置，检查加速、松键停止及按键不泄漏。文本框场景使用数字验证输入恢复，避免中文输入法预编辑影响结果；它不覆盖所有应用或输入法弹窗。
-
-仅验证原生点击后端时，可执行：
-
-```sh
-make -C native
-/usr/bin/python -m unittest discover -s tests -p test_pointer.py -v
-```
-
-末级分区另有递归、逐层回退、最小尺寸、数字及数字小键盘输入、Enter 只定位和整数落点一致性测试。桌面测试在绘图区及文本输入窗口分别检查中心、左上、右下的预设整数目标，直接比较真实光标及接收端点击坐标，不只检查“收到一次点击”。
 
 测试通过表示所覆盖场景通过，并不代表所有应用、输入法、显示器布局或定位偏差都已验证。
 
@@ -256,28 +239,24 @@ make -C native
 
 | 现象 | 检查与处理 |
 | --- | --- |
-| 缺少 `libmousekeybind-pointer.so` | 在项目根目录执行 `make` |
-| 缺少 `gi`、GTK 或 layer-shell | 检查系统依赖，使用 `./bin/mousekeybind-omarchy` 启动，不要换成缺少 GI 的虚拟环境 Python |
+| 缺少 Go 可执行文件 | 在项目根目录执行 `make build` |
+| 缺少 `libmousekeybind-pointer.so` | 在项目根目录执行 `make -C native`；Go 构建默认静态链接该后端 |
 | 提示需要 Hyprland / Wayland | 从目标 Hyprland 会话内运行，并检查 `WAYLAND_DISPLAY`、`HYPRLAND_INSTANCE_SIGNATURE` |
-| virtual-pointer 或 layer-shell 不受支持 | 先执行 `--doctor`；本项目不能在任意 Wayland 合成器上运行 |
-| 点中输入框后不能打字 | 选择器仍在接收键盘；按 Esc 退出，或定位后直接按 `.` 点击并退出 |
-| 浮窗无法用按键退出 | 再次启动程序，或从另一个可用终端执行 `mousekeybind-omarchy --quit`；事件循环完全卡死时需结束对应进程 |
+| virtual-pointer 不受支持 | 先执行 `--doctor`；本项目不能在任意 Wayland 合成器上运行 |
+| 点中输入框后不能打字 | 选择器仍在接收键盘；按 Esc 退出，或定位后按 J/K/L 点击并退出 |
+| 浮窗无法用按键退出 | 按 Esc 或再次按全局唤起键；事件循环完全卡死时需结束对应进程 |
 | 第二次启动没有打开网格 | 属于单实例切换行为：第二次启动关闭已有实例，再运行一次才重新打开 |
 
 ## 实现与项目结构
 
-`Selection` 计算网格中心，`Desktop` 通过 Hyprland IPC 移动光标，`Pointer` 通过 C 后端发送 Wayland 鼠标按钮事件。GTK4 layer-shell 提供输入提示与键盘接收层；原生后端本身不负责移动光标。
+`selection` 计算三级字母网格中心，`desktop` 通过 Hyprland IPC 移动光标，`pointer` 通过 C 后端发送 Wayland 鼠标按钮事件。MyGo native UI 提供透明选择窗口、键盘接收、全局快捷键和设置页面。
 
-    mousemaster_linux/app.py        GTK4 全屏透明选择层
-    mousemaster_linux/overlay.py    原位网格、标签和分阶段按键提示
-    mousemaster_linux/selection.py  粗选 → 细选 → 递归末级分区与逐层返回
-    mousemaster_linux/model.py      坐标、网格、标签与输入过滤
-    mousemaster_linux/config.py     TOML 读取与校验
-    mousemaster_linux/desktop.py    Hyprland 屏幕信息和光标定位
-    mousemaster_linux/pointer.py    C 后端的 ctypes 封装
-    mousemaster_linux/surface.py    立即提交 Wayland 焦点状态的 GTK 绑定
-    mousemaster_linux/control.py    不依赖键盘焦点的本地退出通道
+    cmd/mousekeybind-omarchy/main.go       MyGo 原生 UI 和应用入口
+    internal/selection/selection.go        三级字母选择与递归精确分区
+    internal/desktop/desktop.go            Hyprland 屏幕信息和光标定位
+    internal/pointer/pointer_linux.go      Wayland virtual-pointer Go 封装
     native/                        Wayland 虚拟鼠标按钮后端
+    go.mod / go.sum                Go 与 MyGo 依赖
     protocols/                     协议 XML 与来源说明
     tests/                         自动测试和隔离桌面测试
     bin/mousekeybind-omarchy          启动入口

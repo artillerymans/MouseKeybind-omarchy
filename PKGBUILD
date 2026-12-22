@@ -6,8 +6,8 @@ arch=('x86_64')
 url='https://github.com/artillerymans/MouseKeybind-omarchy'
 license=('GPL-3.0-or-later')
 options=('!debug')
-depends=('hyprland' 'gtk4' 'gtk4-layer-shell' 'python>=3.11' 'python-cairo' 'python-gobject' 'wayland')
-makedepends=('gcc' 'make' 'pkgconf')
+depends=('hyprland' 'wayland')
+makedepends=('go' 'gcc' 'make' 'pkgconf' 'wayland-protocols')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/artillerymans/MouseKeybind-omarchy/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
@@ -22,19 +22,12 @@ prepare() {
 
 build() {
     cd "$srcdir/$pkgname-$pkgver"
-    make -C native
+    make build
 }
 
 package() {
     local source_dir="$srcdir/$pkgname-$pkgver"
-    local app_dir="$pkgdir/usr/lib/$pkgname"
-
-    install -dm755 "$app_dir"
-    cp -r "$source_dir/mousemaster_linux" "$app_dir/"
-    install -Dm755 "$source_dir/native/libmousekeybind-pointer.so" \
-        "$app_dir/native/libmousekeybind-pointer.so"
-
-    install -Dm755 "$source_dir/packaging/mousekeybind-omarchy" \
+    install -Dm755 "$source_dir/build/mousekeybind-omarchy" \
         "$pkgdir/usr/bin/mousekeybind-omarchy"
     install -Dm644 "$source_dir/packaging/mousekeybind-omarchy.desktop" \
         "$pkgdir/usr/share/applications/mousekeybind-omarchy.desktop"

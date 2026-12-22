@@ -1,8 +1,11 @@
 __pycache__/
 *.py[cod]
 native/*.so
+native/*.a
+native/*.o
 native/*-client-protocol.h
 native/*-protocol.c
+build/
 *.pkg.tar.*
 /src/
 /pkg/

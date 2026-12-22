@@ -6,14 +6,11 @@ pkgbase = mousekeybind-omarchy
 	arch = x86_64
 	license = GPL-3.0-or-later
 	makedepends = gcc
+	makedepends = go
 	makedepends = make
 	makedepends = pkgconf
+	makedepends = wayland-protocols
 	depends = hyprland
-	depends = gtk4
-	depends = gtk4-layer-shell
-	depends = python>=3.11
-	depends = python-cairo
-	depends = python-gobject
 	depends = wayland
 	options = !debug
 	source = mousekeybind-omarchy-0.1.0.tar.gz::https://github.com/artillerymans/MouseKeybind-omarchy/archive/refs/tags/v0.1.0.tar.gz

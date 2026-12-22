@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 0
 
       - name: Install package build dependencies
-        run: pacman -Syu --noconfirm --needed gcc git gtk4 gtk4-layer-shell make pkgconf python python-cairo python-gobject wayland wayland-protocols
+        run: pacman -Syu --noconfirm --needed gcc git go make pkgconf wayland wayland-protocols
 
       - name: Create makepkg source archive
         shell: bash
