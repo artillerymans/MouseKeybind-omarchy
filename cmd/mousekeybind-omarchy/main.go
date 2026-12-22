@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -163,6 +164,15 @@ func (s *selector) show() {
 		FullScreen:  true,
 		SkipTaskbar: true,
 		Content:     ui.View(s.view),
+	})
+	s.window.OnShow(func() {
+		s.window.SetFullScreen(true)
+		go func() {
+			time.Sleep(120 * time.Millisecond)
+			if output, err := exec.Command("hyprctl", "dispatch", "fullscreen", "1").CombinedOutput(); err != nil {
+				log.Printf("force fullscreen: %v: %s", err, output)
+			}
+		}()
 	})
 	s.window.Show()
 	s.armTimeout()
