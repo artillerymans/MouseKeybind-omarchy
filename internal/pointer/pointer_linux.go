@@ -4,7 +4,7 @@ package pointer
 
 /*
 #cgo CFLAGS: -I${SRCDIR}/../../native
-#cgo LDFLAGS: ${SRCDIR}/../../native/libmousekeybind-pointer.a
+#cgo LDFLAGS: ${SRCDIR}/../../native/libmousekeybind-pointer.a -Wl,-rpath,$ORIGIN:$ORIGIN/../lib/mousekeybind-omarchy
 #cgo pkg-config: wayland-client
 #include <stdint.h>
 #include <stdlib.h>

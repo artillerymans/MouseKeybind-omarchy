@@ -24,6 +24,9 @@
 make
 ./bin/mousekeybind-omarchy --doctor
 ./bin/mousekeybind-omarchy
+
+# 也可以直接构建并启动
+make run
 ```
 
 `make` 编译本地 Wayland 点击后端；`--doctor` 只检查环境，不移动或点击鼠标。
@@ -179,7 +182,7 @@ cp -i config.example.toml ~/.config/mousekeybind-omarchy/config.toml
     columns = 24
     rows = 14
     alphabet = "asdfghjklqwertyuiopzxcvbnm"
-    font_size = 14.0
+    font_size = 80.0
     idle_timeout = 120.0
     activation_key = "SUPER + B"
 
@@ -205,11 +208,11 @@ alphabet 必须由不重复的小写英文字母组成，至少两个字符；�
 
 ## 依赖与构建
 
-需要 Hyprland、Wayland 桌面会话、Go 1.27 或以上、C 编译器、make、pkg-config、Wayland 开发库和 wayland-scanner。原生窗口由 MyGo 绘制，不使用 HTML、JavaScript、GTK 或 WebView。
+需要 Hyprland、Wayland 桌面会话、Go 1.27 或以上、C 编译器、make、pkg-config、Wayland 开发库、wayland-scanner 和 GTK3 layer-shell。原生窗口由 MyGo 绘制，不使用 HTML、JavaScript 或 WebView。
 
 兼容 Arch 系统上的相关包名：
 
-    go gcc make pkgconf wayland wayland-protocols
+    go gcc make pkgconf wayland wayland-protocols gtk-layer-shell
 
     # 在项目根目录执行
     make build

@@ -21,6 +21,21 @@ type Monitor struct {
 	Focused   bool    `json:"focused"`
 }
 
+// LogicalRect returns the monitor bounds in the coordinate space used by
+// Hyprland cursor dispatch and GTK layer-shell surfaces. Hyprland reports the
+// physical mode size, while a scaled output exposes a smaller logical surface.
+func LogicalRect(monitor Monitor) (x, y, width, height float64) {
+	width, height = float64(monitor.Width), float64(monitor.Height)
+	if monitor.Transform%2 != 0 {
+		width, height = height, width
+	}
+	scale := monitor.Scale
+	if scale <= 0 {
+		scale = 1
+	}
+	return float64(monitor.X), float64(monitor.Y), math.Round(width / scale), math.Round(height / scale)
+}
+
 func Monitors() ([]Monitor, error) {
 	output, err := command("monitors", "-j")
 	if err != nil {
@@ -51,6 +66,12 @@ func MoveTo(x, y float64) error {
 		return fmt.Errorf("Hyprland rejected cursor movement: %s", output)
 	}
 	return nil
+}
+
+// Eval sends a Hyprland configuration expression through its IPC interface.
+// It is used for transient layer rules and does not invoke a shell.
+func Eval(expression string) (string, error) {
+	return command("eval", expression)
 }
 
 func command(args ...string) (string, error) {
